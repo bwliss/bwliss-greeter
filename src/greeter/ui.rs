@@ -142,6 +142,18 @@ impl DynSpring {
 
     pub fn step(&mut self, target: f32, stiffness: f32, damping: f32, dt: f32) {
         let dt = dt.clamp(0.0, 0.032);
+        let style = glint::motion::active_style();
+        let (stiffness, damping) = match style {
+            glint::motion::AnimationStyle::Dynamic => (stiffness, damping),
+            glint::motion::AnimationStyle::Regular => {
+                let k = stiffness * 2.1;
+                (k, 2.0 * k.sqrt())
+            }
+            glint::motion::AnimationStyle::Fluent => {
+                let k = stiffness * 1.15;
+                (k, 2.0 * 0.96 * k.sqrt())
+            }
+        };
         let force = (target - self.value) * stiffness;
         self.velocity += (force - self.velocity * damping) * dt;
         self.value += self.velocity * dt;
@@ -371,25 +383,27 @@ impl GreeterState {
         let Some(since) = self.leaving_at_ms else {
             return 0.0;
         };
-        (now_ms.saturating_sub(since) as f32 / 620.0).clamp(0.0, 1.0)
+        let dur = (620.0 * glint::motion::active_style().duration_scale()).max(1.0);
+        (now_ms.saturating_sub(since) as f32 / dur).clamp(0.0, 1.0)
     }
 
     pub fn granted_progress(&self, now_ms: u64) -> f32 {
         let Some(since) = self.granted_at_ms else {
             return 0.0;
         };
-        (now_ms.saturating_sub(since) as f32 / 900.0).clamp(0.0, 1.0)
+        let dur = (900.0 * glint::motion::active_style().duration_scale()).max(1.0);
+        (now_ms.saturating_sub(since) as f32 / dur).clamp(0.0, 1.0)
     }
 }
 
 fn seg_ease_in(u: f32, start: f32, end: f32) -> f32 {
     let t = ((u - start) / (end - start).max(0.001)).clamp(0.0, 1.0);
-    t * t * t
+    glint::motion::active_style().emphasized_accel_curve(t)
 }
 
 fn seg_ease_out(u: f32, start: f32, end: f32) -> f32 {
     let t = ((u - start) / (end - start).max(0.001)).clamp(0.0, 1.0);
-    1.0 - (1.0 - t).powi(3)
+    glint::motion::active_style().decel_curve(t)
 }
 
 fn seg_smooth(u: f32, start: f32, end: f32) -> f32 {
