@@ -82,6 +82,7 @@ fn raw_handles(
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    glint::motion::set_active_style(glint::motion::read_prefs_animation_style());
     run_cli()
 }
 
