@@ -153,6 +153,7 @@ impl DynSpring {
                 let k = stiffness * 1.15;
                 (k, 2.0 * 0.96 * k.sqrt())
             }
+            glint::motion::AnimationStyle::Fluid => (stiffness, 2.0 * 0.82 * stiffness.sqrt()),
         };
         let force = (target - self.value) * stiffness;
         self.velocity += (force - self.velocity * damping) * dt;
